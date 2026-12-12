@@ -5,7 +5,7 @@ import {choosePlaylistCover} from '../playlists/playlist-cover-editor.js';
 export interface HomeGalleryState {hidden:string[];custom:{id:string;data:string}[]}
 interface Cover {id:string;name:string;url:string;source:string}
 const covers:Cover[]=[
- {id:'music',name:'だから僕は音楽を辞めた',url:'../renderer/yorushika-official-album.jpeg',source:'ヨルシカ'},
+ {id:'music',name:'だから僕は音楽を辞めた',url:'https://s3-aop.plusmember.jp/prod/public/yorushika/contents/discography/f75d17e2ec5cebfb81fd579348cc7a11.jpeg',source:'ヨルシカ'},
  {id:'elma',name:'エルマ',url:'https://s3-aop.plusmember.jp/prod/public/yorushika/contents/discography/8404509f7cb04236612368c1bc708cc2.jpeg',source:'ヨルシカ · 官方作品封面'},
  {id:'plagiarism',name:'盗作',url:'https://s3-aop.plusmember.jp/prod/public/yorushika/contents/discography/647899ce4d95a253fdef62dfba55e198.png',source:'ヨルシカ · 官方作品封面'},
  {id:'magic-lantern',name:'幻燈',url:'https://s3-aop.plusmember.jp/prod/public/yorushika/contents/discography/1a9288cfa072390f962919093a6acf75.jpeg',source:'ヨルシカ · 官方作品封面'}

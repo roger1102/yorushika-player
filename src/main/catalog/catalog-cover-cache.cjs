@@ -2,6 +2,7 @@ const {ipcMain,net}=require('electron');
 const fs=require('node:fs/promises');const path=require('node:path');const crypto=require('node:crypto');
 const hosts=new Set(['y.gtimg.cn','p1.music.126.net','p2.music.126.net','p3.music.126.net','p4.music.126.net','s3-aop.plusmember.jp','aop-emtg-jp.s3-ap-northeast-1.amazonaws.com','www.lawson.co.jp','www.creephyp.com','ldandk.com']);
 function registerCatalogCoverCache(root,entryUrl){
+ for(let i=1;i<=5;i++)hosts.add(`is${i}-ssl.mzstatic.com`);
  const directory=path.join(root,'catalog-covers');
  const auth=e=>{if(e.senderFrame!==e.sender.mainFrame||e.senderFrame.url!==entryUrl)throw Error('不允许的调用来源');};
  const filename=id=>{if(typeof id!=='string'||!id||id.length>200)throw Error('无效的作品编号');return path.join(directory,crypto.createHash('sha256').update(id).digest('hex')+'.json');};

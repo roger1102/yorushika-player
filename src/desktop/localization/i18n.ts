@@ -1,6 +1,14 @@
 import {translations} from './translations.js';
 import {supplementalTranslations} from './supplement-translations.js';
-export function t(text:string){const language=localStorage.getItem('desktop-language');const entry=supplementalTranslations[text]??translations[text];return entry?(language==='ja'?entry[0]:language==='en'?entry[1]:text):text;}
+declare const OpenCC:{Converter:(options:{from:string;to:string})=>(value:string)=>string};
+const taiwan=typeof OpenCC==='undefined'?undefined:OpenCC.Converter({from:'cn',to:'twp'});
+const languageCode=()=>localStorage.getItem('desktop-language')??'zh-TW';
+export function t(text:string){
+ const language=languageCode();
+ if(language==='zh-TW'&&taiwan)return taiwan(text).replaceAll('本地','本機').replaceAll('在線連結','串流音樂').replaceAll('設定檔案','設定檔');
+ const entry=supplementalTranslations[text]??translations[text];
+ return entry?(language==='ja'?entry[0]:language==='en'?entry[1]:text):text;
+}
 
 export function formatText(text:string,...values:unknown[]){return t(text).replace(/\{(\d+)\}/g,(match,index:string)=>Number(index)<=values.length?String(values[Number(index)-1]):match);}
 
@@ -14,17 +22,20 @@ export function localizedMarkup(parts:TemplateStringsArray,...values:unknown[]){
 
 /** Translate fixed interface markup before it is inserted; dynamic user content is untouched. */
 export function translateMarkup(markup:string){
- if(!['ja','en'].includes(localStorage.getItem('desktop-language')??''))return markup;
+ if(languageCode()==='zh-CN')return markup;
  const template=document.createElement('template');template.innerHTML=markup;
  translateStaticUI(template.content);return template.innerHTML;
 }
 export function translateStaticUI(root:Node){
- if(!['ja','en'].includes(localStorage.getItem('desktop-language')??''))return;
+ if(languageCode()==='zh-CN')return;
  const visit=(node:Node)=>{
   if(node instanceof HTMLScriptElement||node instanceof HTMLStyleElement)return;
   const translate=(value:string)=>{const slots:string[]=[];const key=value.replace(/__YORU_I18N_SLOT_\d+__/g,slot=>{slots.push(slot);return `{${slots.length}}`;});return formatText(key,...slots);};
   if(node.nodeType===Node.TEXT_NODE){const value=node.textContent??'';const trimmed=value.trim();if(trimmed)node.textContent=value.replace(trimmed,translate(trimmed));}
-  if(node instanceof Element)for(const attr of ['aria-label','title','placeholder','alt']){const value=node.getAttribute(attr);if(value)node.setAttribute(attr,translate(value));}
+  if(node instanceof Element)for(const attr of ['aria-label','title','placeholder','alt']){
+   if(attr==='aria-label'&&node instanceof HTMLSelectElement)continue;
+   const value=node.getAttribute(attr);if(value)node.setAttribute(attr,translate(value));
+  }
   node.childNodes.forEach(visit);
  };
  visit(root);

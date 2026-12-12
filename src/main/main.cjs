@@ -45,6 +45,7 @@ const introWindows=new WeakSet();
 const dialogBackdrops=new WeakMap();
 const {captionColors,defaults:captionDefaults}=require('./window/titlebar-colors.cjs');
 function updateCaption(window){
+  if (process.platform === "darwin") return;
   if(introWindows.has(window)){
     // 开场动画期间让原生标题栏按钮与当前主题底色融合，避免固定深色色块穿帮
     const introBg=(windowColors.get(window)??captionDefaults).color;
@@ -61,9 +62,11 @@ const entryPath = path.join(__dirname, '..', 'desktop', 'index.html');
 const entryUrl = pathToFileURL(entryPath).href;
 
 function createWindow() {
-  Menu.setApplicationMenu(null);
+  const mac = process.platform === 'darwin';
+  if(!mac) Menu.setApplicationMenu(null);
+  else Menu.setApplicationMenu(Menu.buildFromTemplate([{role:'appMenu'},{role:'editMenu'},{role:'viewMenu'},{role:'windowMenu'}]));
   const window = new BrowserWindow({
-    icon: path.join(__dirname, '../desktop/assets/elma.ico'),
+    icon: path.join(__dirname, mac?'../desktop/assets/elma.png':'../desktop/assets/elma.ico'),
     width: 1440,
     height: 900,
     minWidth: 960,
@@ -72,7 +75,7 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#f5f5f1', symbolColor: '#202c35', height: 58 },
+    titleBarOverlay: mac ? false : { color: '#f5f5f1', symbolColor: '#202c35', height: 58 },
     webPreferences: {
       preload: path.resolve(__dirname, '../../dist/main/preload.js'),
       contextIsolation: true,
@@ -90,24 +93,30 @@ function createWindow() {
   closeBehavior.attach(window);
   window.once('ready-to-show', () => window.show());
   window.loadFile(entryPath);
-  playerTray=new PlayerTray(path.join(__dirname,'../desktop/assets/elma.ico'),window,()=>app.quit(),()=>{app.relaunch();app.quit();});
+  playerTray=new PlayerTray(path.join(__dirname,mac?'../desktop/assets/elma.png':'../desktop/assets/elma.ico'),window,()=>app.quit(),()=>{app.relaunch();app.quit();});
 }
 
 app.whenReady().then(() => {
+  require('./streaming.cjs').registerStreaming(entryUrl);
   require('./catalog/catalog-cover-cache.cjs').registerCatalogCoverCache(dataRoot,entryUrl);
   require('./home/home-gallery.cjs').registerHomeGallery(dataRoot,entryUrl);
   ipcMain.handle('story:source',(event,url)=>{if(event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==entryUrl||!['https://www.lawson.co.jp/lab/tsuushin/art/1464247_4659.html','https://yorushika.com/news/detail/11644','https://yorushika.com/feature/exhibition_sun','https://yorushika.com/news/detail/11312','https://yorushika.com/news/detail/11499','https://yorushika.com/news/detail/11519','https://tablet.wacom.co.jp/article/drawing-with-wacom124','https://www.universal-music.co.jp/yorushika/products/upzz-1852/','https://store-annex.universal-music.co.jp/product/dued1266/','https://www.universal-music.co.jp/yorushika/news/2019-08-27/','https://yorushika.com/news/detail/11127','https://sp.universal-music.co.jp/yorushika/sousaku/','https://music.fanplus.co.jp/news/20190413321e430f7','https://sp.universal-music.co.jp/yorushika/elma/'].includes(url))throw new Error('无效的资料来源');return shell.openExternal(url);});
   require('./story/story-details.cjs').registerStoryDetails(dataRoot,entryUrl,app.isPackaged);
   ipcMain.handle('catalog:official-videos',event=>{if(event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==entryUrl)throw new Error('不允许的调用来源');return shell.openExternal('https://yorushika.com/news/9/');});
-  ipcMain.handle('catalog:open-search',(event,title,artist)=>{if(event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==entryUrl||typeof title!=='string'||title.length>200||typeof artist!=='string'||artist.length>200)throw new Error('无效的搜索');return shell.openExternal('https://music.163.com/#/search/m/?s='+encodeURIComponent([title,artist].filter(Boolean).join(' '))+'&type=1');});
+  ipcMain.handle('catalog:open-search',(event,title,artist)=>{if(event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==entryUrl||typeof title!=='string'||title.length>200||typeof artist!=='string'||artist.length>200)throw new Error('无效的搜索');return shell.openExternal('https://music.youtube.com/search?q='+encodeURIComponent([title,artist].filter(Boolean).join(' ')));});
   ipcMain.handle('window:close-response',(event,mode,remember)=>{if(event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==entryUrl)throw new Error('不允许的调用来源');closeBehavior.respond(BrowserWindow.fromWebContents(event.sender),mode,remember);});
   ipcMain.handle('window:close-behavior:get',event=>{if(event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==entryUrl)throw new Error('不允许的调用来源');return closeBehavior.get();});
   ipcMain.handle('window:close-behavior:set',(event,mode)=>{if(event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==entryUrl)throw new Error('不允许的调用来源');closeBehavior.set(mode);});
   ipcMain.handle('appearance:visible',event=>{
     if(event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==entryUrl)throw new Error('不允许的调用来源');
     const window=BrowserWindow.fromWebContents(event.sender);
-    if(window.isVisible())return;
-    return new Promise(resolve=>window.once('show',()=>resolve()));
+    // On macOS a window can become visible without a subsequent `show` event.
+    if(window.isVisible()||process.platform==='darwin')return;
+    return new Promise(resolve=>{
+      const done=()=>{clearTimeout(timeout);window.off('show',done);resolve();};
+      const timeout=setTimeout(done,2000);
+      window.once('show',done);
+    });
   });
   ipcMain.handle('appearance:intro',(event,active)=>{
     if(event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==entryUrl||typeof active!=='boolean')throw new Error('不允许的调用');
@@ -128,7 +137,6 @@ app.whenReady().then(() => {
   store = new LibraryStore(path.join(dataRoot, 'library.sqlite'));
   collectionStore = new CollectionStore(path.join(dataRoot, 'library.sqlite'));
   registerCollectionIpc(collectionStore, entryUrl);
-  require('./updates/update-ipc.cjs').registerUpdates(dataRoot,entryUrl);
   require('./sharing/sharing-ipc.cjs').registerSharing(entryUrl);
   sourceStore = new OnlineSourceStore(path.join(dataRoot, 'library.sqlite'));
   registerOnlineSourcesIpc(sourceStore, collectionStore, entryUrl);
@@ -158,7 +166,8 @@ app.whenReady().then(() => {
   });
   createWindow();
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    const main=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()===entryUrl);
+    if(main){main.show();main.focus();}else createWindow();
   });
 });
 

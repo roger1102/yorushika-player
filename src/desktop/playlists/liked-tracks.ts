@@ -148,7 +148,7 @@ export function mountLikedTracks(host:HTMLElement,api:CollectionApi,records:Medi
  const titleWrap=document.createElement('span');
  titleWrap.className='pl-liked-titles';
  const heading=document.createElement('strong');
- heading.textContent='我喜欢';
+ heading.textContent='我喜歡';
  const meta=document.createElement('small');
  meta.textContent='点亮红心的曲目';
  titleWrap.append(heading,meta);
@@ -164,7 +164,7 @@ export function mountLikedTracks(host:HTMLElement,api:CollectionApi,records:Medi
  const toggleBtn=document.createElement('button');
  toggleBtn.type='button';
  toggleBtn.className='pl-liked-action';
- toggleBtn.textContent='展开 ▾';
+ toggleBtn.textContent='展開 ▾';
  toggleBtn.setAttribute('aria-expanded','false');
  barActions.append(playAllBtn,toggleBtn);
  bar.append(lead,barActions);
@@ -239,7 +239,7 @@ export function mountLikedTracks(host:HTMLElement,api:CollectionApi,records:Medi
    const saved=await api.likedTracks!();
    if(!section.isConnected||current!==ticket)return;
    cachedQueue=saved.map(item=>records.find(row=>row.id===item.id)??item);
-   meta.textContent=cachedQueue.length?`${cachedQueue.length} 首 · 跨平台私藏红心`:'还没有喜欢的歌曲';
+  meta.textContent=cachedQueue.length?`${cachedQueue.length} 首 · 私藏紅心`:'還沒有喜歡的歌曲';
    playAllBtn.hidden=!cachedQueue.length;
    if(expanded)renderBody();
   }catch(error){
@@ -255,7 +255,7 @@ export function mountLikedTracks(host:HTMLElement,api:CollectionApi,records:Medi
   body.hidden=!expanded;
   lead.setAttribute('aria-expanded',String(expanded));
   toggleBtn.setAttribute('aria-expanded',String(expanded));
-  toggleBtn.textContent=expanded?'收起 ▴':'展开 ▾';
+  toggleBtn.textContent=expanded?'收起 ▴':'展開 ▾';
   section.classList.toggle('is-open',expanded);
   if(expanded)renderBody();
  };

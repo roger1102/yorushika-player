@@ -1,4 +1,5 @@
 import {AutoMetadata} from './auto-metadata';
+import {fillLyrics} from './fill-lyrics';
 import {PlatformChorus} from '../online/platform-chorus';
 import {MediaCover} from './media-cover';
 import { PlatformSearch } from '../online/platform-search';
@@ -34,7 +35,13 @@ export function registerCollectionIpc(store:CollectionStore,entryUrl:string){
  ipcMain.handle('collection:rename',(e,p,name)=>{auth(e);if(typeof name!=='string'||!name.trim()||name.trim().length>80)throw new Error('歌单名称需要为 1–80 个字符');return store.renamePlaylist(id(p),name.trim());});
  ipcMain.handle('collection:description',(e,p,description)=>{auth(e);if(typeof description!=='string'||description.length>2000)throw new Error('歌单介绍不能超过 2000 个字符');return store.setPlaylistDescription(id(p),description.trim());});
  ipcMain.handle('collection:cover',(e,p,cover)=>{auth(e);if(typeof cover!=='string'||cover.length>1400000||!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(cover))throw new Error('无效的歌单封面');return store.setPlaylistCover(id(p),cover);});
- ipcMain.handle('collection:auto-metadata',(e,media)=>{auth(e);return autoMetadata.run(id(media));});
+ ipcMain.handle('collection:auto-metadata',async(e,media)=>{
+  auth(e);
+  const key=id(media);
+  const result=await fillLyrics(store,online,key).catch(()=>null);
+  if(result?.lyrics)return result;
+  return autoMetadata.run(key);
+ });
  ipcMain.handle('collection:list',e=>{auth(e);return store.playlists();});
  ipcMain.handle('collection:liked',e=>{auth(e);return store.likedTracks();});
  ipcMain.handle('collection:like',(e,track,liked)=>{auth(e);if(typeof liked!=='boolean')throw Error('无效的收藏状态');return store.setLikedTrack(track,liked);});

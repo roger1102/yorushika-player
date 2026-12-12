@@ -17,7 +17,7 @@ export function registerLibraryIpc(service: LibraryService, entryUrl: string): v
   ipcMain.handle('library:rename',(event,id:unknown,name:unknown)=>{authorize(event);if(typeof id!=='string'||typeof name!=='string'||!name.trim()||name.trim().length>200)throw new Error('名称需要为 1–200 个字符');return service.rename(id,name.trim());});
   ipcMain.handle('library:remove-video',(event,id:unknown)=>{authorize(event);if(typeof id!=='string')throw new Error('无效的视频编号');return service.removeVideo(id);});
   ipcMain.handle('library:remove-media',(event,id:unknown)=>{authorize(event);if(typeof id!=='string')throw new Error('无效的媒体编号');return service.removeMedia(id);});
-  const subtitleBinary=()=>app.isPackaged?join(process.resourcesPath,'ffmpeg','ffmpeg.exe'):(process.env.YORUSHIKA_FFMPEG||'ffmpeg');
+  const subtitleBinary=()=>app.isPackaged?join(process.resourcesPath,'ffmpeg',process.platform==='win32'?'ffmpeg.exe':'ffmpeg'):(process.env.YORUSHIKA_FFMPEG||'ffmpeg');
   ipcMain.handle('library:audio-info',(event,id:unknown)=>{authorize(event);if(typeof id!=='string')throw new Error('无效的媒体编号');return readAudioInfo(subtitleBinary(),service.mediaPath(id));});
   ipcMain.handle('library:subtitle-tracks',(event,id:unknown)=>{authorize(event);if(typeof id!=='string')throw new Error('无效的视频编号');return probeSubtitles(subtitleBinary(),service.videoPath(id));});
   ipcMain.handle('library:subtitle-text',(event,id:unknown,index:unknown)=>{authorize(event);if(typeof id!=='string'||!Number.isSafeInteger(index)||(index as number)<0)throw new Error('无效的字幕轨道');return extractSubtitle(subtitleBinary(),service.videoPath(id),index as number);});
@@ -42,7 +42,7 @@ export function registerLibraryIpc(service: LibraryService, entryUrl: string): v
         if(!sourcePath){const source=await dialog.showOpenDialog({title:'选择 B 站下载目录',properties:['openDirectory']});if(source.canceled)return {items:await service.list(),failures:[]};sourcePath=source.filePaths[0];}
         const target=await dialog.showOpenDialog({title:'选择保存合并后视频的文件夹',properties:['openDirectory','createDirectory']});
         if(target.canceled)return {items:await service.list(),failures:[]};
-        const binary=app.isPackaged?join(process.resourcesPath,'ffmpeg','ffmpeg.exe'):(process.env.YORUSHIKA_FFMPEG||'ffmpeg');
+        const binary=app.isPackaged?join(process.resourcesPath,'ffmpeg',process.platform==='win32'?'ffmpeg.exe':'ffmpeg'):(process.env.YORUSHIKA_FFMPEG||'ffmpeg');
         const result=await importBiliCache(sourcePath,target.filePaths[0],binary);
         const imported=await service.importFiles(result.done,'mv');
         return {items:imported.items,cache:{found:result.found,converted:result.done.length-imported.failures.length},failures:[...result.failures,...imported.failures,...(!result.found?[{name:'B 站缓存',message:'未找到成对的音视频缓存'}]:[])]};

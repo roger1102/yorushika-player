@@ -1,0 +1,23 @@
+body.mac .titlebar{padding-left:88px;padding-right:24px}
+body.mac{font-family:"PingFang TC",sans-serif}
+.music-services{max-width:1040px;margin:24px auto 42px;line-height:1.7}
+.music-services p{opacity:.78;font-size:14px}
+.music-services form,.music-grid,.music-grid section,.music-bar{display:flex;gap:14px}
+.music-services form{margin:22px 0}
+.music-mode{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.music-results:not(:empty){display:grid;gap:6px;max-height:230px;overflow:auto;margin-bottom:18px}
+.music-results button{text-align:left}
+.music-links{display:grid;grid-template-columns:1fr auto;gap:8px}
+.music-links button:nth-child(odd){text-align:left;overflow-wrap:anywhere}
+.music-grid section{flex:1;flex-direction:column;padding:22px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:18px}
+.music-grid h2{margin:0;font-size:19px}
+.music-services input[type=search],.music-bar [data-key=seek]{flex:1;min-width:80px}
+.music-services button,.music-services input[type=search],.music-bar button{padding:10px 15px;color:inherit;border:0;background:color-mix(in srgb,currentColor 6%,transparent);border-radius:12px;font:inherit}
+.music-services button:hover,.music-bar button:hover,.music-grid section:has(:checked){background:color-mix(in srgb,currentColor 11%,transparent)}
+.music-bar,body.external-playback footer.player{display:none!important}
+.music-bar{height:88px;border-top:1px solid var(--line);background:var(--bg,#f5f5f1)}
+body.external-playback .music-bar{display:flex!important;align-items:center;grid-row:3;padding:0 24px;gap:8px;font-size:13px}
+.music-bar [data-key=show]{width:24%;text-align:left}
+.music-bar strong,.music-bar small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music-bar [data-key=volume]{width:80px}
+.music-bar output{font-variant-numeric:tabular-nums}

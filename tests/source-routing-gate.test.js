@@ -15,5 +15,5 @@ with contextlib.redirect_stdout(output):code=m.main()
 assert code==1 and output.getvalue()=='no\\n'
 print('ok')
 `;
- assert.equal(execFileSync('python',['-c',script],{encoding:'utf8',timeout:10000}).trim(),'ok');
+ assert.equal(execFileSync('python3',['-c',script],{encoding:'utf8',timeout:10000}).trim(),'ok');
 });

@@ -44,6 +44,8 @@ try {
     console.log(`Electron ${foundVersion ?? '版本未核验'}: ${executable}`);
   } else {
     const env = { ...process.env };
+    const ffmpeg=path.join(root,'node_modules/@ffmpeg-installer/darwin-arm64/ffmpeg');
+    if(process.platform==='darwin'&&fs.existsSync(ffmpeg))env.YORUSHIKA_FFMPEG??=ffmpeg;
     delete env.ELECTRON_RUN_AS_NODE;
     const temp = path.join(root, '.runtime', 'temp');
     fs.mkdirSync(temp, { recursive: true });

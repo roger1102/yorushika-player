@@ -50,7 +50,7 @@ const FEATURED_RELEASES: ReadonlyArray<{ id: string; roman: string; dot: string 
   { id: '70', roman: 'VI', dot: '#cf5c54' },
 ];
 
-const FALLBACK_COVER = '../renderer/yorushika-official-album.jpeg';
+const FALLBACK_COVER = 'assets/elma.svg';
 
 /** 无书签时的真实夜鹿开篇断章（仅在用户尚未收藏任何歌词书签时温和兜底）。 */
 const DEFAULT_EPIGRAPH = {
@@ -893,7 +893,7 @@ export function mountHomeView(host: HTMLElement, deps: HomeViewDeps): void {
       emptyLead.textContent = t('纸页尚白，还没有留下听歌的刻痕。');
       const emptyDesc = document.createElement('p');
       emptyDesc.className = 'home-empty-desc';
-      emptyDesc.textContent = t('导入本机收藏，或在我的主页连接在线音乐账号后，最近听过的歌曲会显示在这里。');
+      emptyDesc.textContent = t('导入本机收藏后，最近听过的歌曲会显示在这里。');
 
       const actions = document.createElement('div');
       actions.className = 'home-empty-actions';
@@ -906,8 +906,8 @@ export function mountHomeView(host: HTMLElement, deps: HomeViewDeps): void {
       const onlineBtn = document.createElement('button');
       onlineBtn.type = 'button';
       onlineBtn.className = 'home-text-link';
-      onlineBtn.textContent = `${t('连接在线账号')} →`;
-      onlineBtn.onclick = () => deps.onOpenRoute('profile');
+      onlineBtn.textContent = '串流音樂 →';
+      onlineBtn.onclick = () => deps.onOpenRoute('online');
 
       actions.append(importBtn, onlineBtn);
       emptyBox.append(emptyLead, emptyDesc, actions);

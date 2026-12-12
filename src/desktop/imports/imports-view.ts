@@ -177,7 +177,7 @@ export function mountImportsView(host: HTMLElement, deps: ImportsViewDeps): void
   titleWrap.className = 'imp-title-wrap';
   const eyebrow = document.createElement('span');
   eyebrow.className = 'imp-eyebrow';
-  eyebrow.textContent = 'LOCAL ARCHIVE · 本地档案';
+  eyebrow.textContent = 'LOCAL ARCHIVE · 本機檔案';
   const h1 = document.createElement('h1');
   h1.textContent = t('导入与整理');
   const lead = document.createElement('p');

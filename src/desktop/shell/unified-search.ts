@@ -1,4 +1,5 @@
 import { t } from '../localization/i18n.js';
+import {serviceButtons} from '../streaming.js';
 import { loadSourceOrder, type SourceId } from '../online/source-routing.js';
 import type { CollectionApi } from '../../shared/collection.js';
 import type { MediaRecord } from '../../shared/library.js';
@@ -203,7 +204,10 @@ export function mountUnifiedSearch(options: UnifiedSearchOptions) {
     statusLine.className = 'search-empty';
     statusLine.textContent = '按顺位查找在线歌曲…';
     onlineBlock.append(statusLine);
-    results.append(localBlock, onlineBlock);
+    const external=document.createElement('div');
+    external.className='search-group';
+    external.append(...serviceButtons(raw,close));
+    results.append(localBlock,external,onlineBlock);
 
     const fetchOnline = async () => {
       try {

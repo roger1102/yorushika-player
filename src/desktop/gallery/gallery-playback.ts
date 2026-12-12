@@ -54,7 +54,7 @@ export async function resolveGalleryMedia(track:GalleryTrack,sources:RecoverySou
 /** 解析期间用户切歌/关闭凝视/再次点选时丢弃迟到结果，绝不抢回播放权。 */
 export class GalleryPlayback {
  private generation=0;
- constructor(private player:Pick<Player,'play'|'addEventListener'>,private sources:RecoverySources,private report:(message:string)=>void){
+ constructor(private player:Pick<Player,'play'|'addEventListener'>,private sources:RecoverySources,private report:(message:string)=>void,private external?:(track:GalleryTrack)=>Promise<void>){
   player.addEventListener('play-request',()=>{this.generation++;});
  }
  readonly play:GalleryPlay=async(track,active)=>{
@@ -62,6 +62,7 @@ export class GalleryPlayback {
   try{
    const media=await resolveGalleryMedia(track,this.sources);
    if(ticket!==this.generation||!active())return false;
+   if(!media&&this.external){await this.external(track);return true;}
    if(!media){this.report('未找到关联曲目的可用音源，请登录音乐平台或导入对应歌曲。');return false;}
    await this.player.play(media,[media]);return true;
   }catch{

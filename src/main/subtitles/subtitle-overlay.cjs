@@ -27,7 +27,7 @@ function registerSubtitleOverlay(root,entryUrl,store){
   let temp='';
   try{
    const item=store.get(id);if(item.kind!=='mv')throw new Error('请选择本地视频');
-   const binary=app.isPackaged?path.join(process.resourcesPath,'ffmpeg','ffmpeg.exe'):(process.env.YORUSHIKA_FFMPEG||'ffmpeg');
+   const binary=app.isPackaged?path.join(process.resourcesPath,'ffmpeg',process.platform==='win32'?'ffmpeg.exe':'ffmpeg'):(process.env.YORUSHIKA_FFMPEG||'ffmpeg');
    const {tracks,duration}=await probeSubtitleInfo(binary,item.path);const track=tracks.find(row=>row.index===index);
    if(!track||!['bitmap','styled'].includes(track.render))throw new Error('该字幕轨道无法渲染');
    const stat=await fs.stat(item.path);const token=crypto.createHash('sha256').update(JSON.stringify([item.path,stat.size,stat.mtimeMs,index,2])).digest('hex');
