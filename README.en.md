@@ -5,11 +5,11 @@
 <img src="src/desktop/assets/elma.svg" width="128" alt="Elma">
 
 **A place for the sounds you love.**<br>
-A local-first Windows music player centered on ヨルシカ and your own collection.
+A local-first music player for Apple Silicon Macs and Windows x64, centered on ヨルシカ and your own collection.
 
-[简体中文](README.md) · [English](README.en.md)
+[繁體中文](README.md) · [English](README.en.md)
 
-[Download for Windows](https://github.com/Asuka-deer715/yorushika-player/releases) · [Getting started](#getting-started) · [Features](#features) · [Development](#development) · [Report an issue](https://github.com/Asuka-deer715/yorushika-player/issues)
+[Download for Windows or macOS](https://github.com/roger1102/yorushika-player/releases/latest) · [Getting started](#getting-started) · [Features](#features) · [Development](#development)
 
 </div>
 
@@ -17,9 +17,9 @@ A local-first Windows music player centered on ヨルシカ and your own collect
 
 ![Player home screen](docs/player-home-20261210.png)
 
-> Latest preview: **v0.1.3 · beta-20261210-r4**. Windows x64 installer: **209.2 MiB**; installed application: approximately **632.4 MiB**. Feedback is welcome through Issues.
+This unofficial fork of [Asuka-deer715’s player](https://github.com/Asuka-deer715/yorushika-player) is based on v0.1.6. It adds Traditional Chinese, YouTube Music in a separate window, and desktop controls for Spotify and Apple Music. On Windows, start playback in the desktop app first. Controls depend on the app’s Windows media session. On macOS, allow Automation when prompted.
 
-## New in v0.1.4-rc.1
+## Features inherited from v0.1.4-rc.1
 
 - Complete audio-file caching (256 MiB total budget), byte-range seeking and bounded recovery for stalled online seeks; account permissions still apply.
 - Correct unravel / ASH Remix identity and version matching, Kugou FileHash parsing and two verified official release covers.
@@ -38,11 +38,11 @@ Validation: build, static checks, 204 tests, theme/source-routing checks and off
 
 ## Getting started
 
-1. Download the `Yorushika-0.1.4-rc.1-setup.exe` installer from [Releases](https://github.com/Asuka-deer715/yorushika-player/releases/tag/v0.1.4-rc.1). Fully exit the old player before upgrading.
+1. Download the Windows x64 installer or portable ZIP, or the Apple Silicon DMG from [Releases](https://github.com/roger1102/yorushika-player/releases/latest). Extract the entire ZIP before running `Yorushika.exe`. On Mac, drag the app into Applications.
 2. Install and launch the player, then import media or open your profile to connect music accounts.
 3. Open the full player from the playback bar. Configure fonts, colors, lyrics and the intro in Settings.
 
-The unsigned installer includes the runtime, FFmpeg and selected offline fonts. No Node.js or terminal is required. Imported media remains in place; personal media, account credentials and user databases are excluded from the installer.
+The Windows builds are unsigned. The Mac app is ad-hoc signed and has not been notarized by Apple. Both platforms include Electron and FFmpeg. Imported media remains in place.
 
 ## Features
 
@@ -95,14 +95,15 @@ Release data, official MV coverage, matching accuracy, codec compatibility and s
 Node.js 24+ is required. Commands use the user's normal system defaults; developers can choose their own project and cache locations.
 
 ```powershell
-npm install
+npm ci
 npm start
 npm test
 python scripts/check_theme_consistency.py
 python scripts/check_source_routing.py
-# Before packaging, point YORUSHIKA_FFMPEG to an existing ffmpeg.exe
-$env:YORUSHIKA_FFMPEG = "<full path to your ffmpeg.exe>"
+# Windows: Visual Studio 2022 C++ tools, Windows SDK, Inno Setup 6 and 7-Zip
 npm run package:win
+# Apple Silicon Mac
+npm run package:mac
 ```
 
 Source files are grouped by feature: `src/desktop/` contains player, lyrics, playlists, catalog, video and settings UI; `src/main/` contains the library, collection, online services, subtitles and window management; `src/shared/` holds shared types and utilities. Build scripts and tests live in `scripts/` and `tests/`.

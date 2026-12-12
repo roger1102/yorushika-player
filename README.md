@@ -1,22 +1,23 @@
-# Yorushika Player · macOS
+# Yorushika Player · macOS & Windows
 
-[下載 Apple Silicon 版（DMG）](https://github.com/roger1102/yorushika-player/releases/latest/download/Yorushika-arm64.dmg) · [版本說明與校驗碼](https://github.com/roger1102/yorushika-player/releases/latest)
+[macOS Apple Silicon（DMG）](https://github.com/roger1102/yorushika-player/releases/latest/download/Yorushika-arm64.dmg) · [Windows x64 安裝版](https://github.com/roger1102/yorushika-player/releases/download/v0.2.0/Yorushika-0.2.0-win-x64-setup.exe) · [Windows x64 免安裝版](https://github.com/roger1102/yorushika-player/releases/download/v0.2.0/Yorushika-0.2.0-win-x64-portable.zip) · [版本說明與校驗碼](https://github.com/roger1102/yorushika-player/releases/latest)
 
-給想在 Mac 上聽ヨルシカ，也想把專輯、歌詞和故事放在一起的人。
+給想在電腦上聽ヨルシカ，也想把專輯、歌詞和故事放在一起的人。
 
-這是 [Asuka-deer715／Yorushika Player](https://github.com/Asuka-deer715/yorushika-player) 的非官方衍生版本，以 `v0.1.6` 為基礎。這一版為 Apple Silicon Mac 加入繁體中文介面、Spotify、Apple Music 和 YouTube Music，也保留網易雲音樂、QQ 音樂、酷狗音樂與 Bilibili。
+這是 [Asuka-deer715／Yorushika Player](https://github.com/Asuka-deer715/yorushika-player) 的非官方衍生版本，以 `v0.1.6` 為基礎。Mac 與 Windows 共用繁體中文介面，整合 Spotify、Apple Music 和 YouTube Music，也保留網易雲音樂、QQ 音樂、酷狗音樂與 Bilibili。
 
 <img width="1425" height="823" alt="image" src="https://github.com/user-attachments/assets/eb8d76d2-de02-4ab2-a27e-61a54e4ee14a" />
 
 [![macOS 版的串流音樂頁面，可選擇預設平台或切換至帳號音源](docs/macos-streaming@2x.png)](docs/macos-streaming@2x.png)
 
-## 在 Mac 上開始聽
+## 安裝與第一次播放
 
-1. 從本專案的 **Releases** 下載 `Yorushika-arm64.dmg`，打開後將 `Yorushika.app` 拖進「應用程式」。
-2. 有自己的音樂檔案，就到「匯入與整理」選取歌曲或資料夾。播放器會記住檔案位置；搬動檔案後可重新關聯。
-3. 想聽串流，打開側欄的「串流音樂」。在上方搜尋欄輸入 `ヨルシカ 晴る`，選擇慣用平台，或直接貼上官方歌曲、專輯或歌單連結。
+- **Windows 10/11 x64**：執行 `-setup.exe` 安裝，或將 `-portable.zip` 完整解壓縮後開啟 `Yorushika.exe`。免安裝版仍將設定和資料庫存放在使用者資料夾。Windows 發行檔未簽章。
+- **macOS（Apple Silicon）**：打開 `Yorushika-arm64.dmg`，將 `Yorushika.app` 拖進「應用程式」。App 使用臨時簽章，未經 Apple 公證。若首次啟動受阻，可在確認下載來源後，到「系統設定 → 隱私權與安全性」查看「仍要打開」選項。
 
-目前提供 Apple Silicon（arm64）版本。安裝檔使用本機臨時簽章，尚未經 Apple 公證。若 macOS 阻擋第一次啟動，可在確認下載來源後，到「系統設定 → 隱私權與安全性」查看「仍要打開」選項。Windows 使用者可前往[原專案的發行頁](https://github.com/Asuka-deer715/yorushika-player/releases)。
+本機檔案可在「匯入與整理」選取歌曲或資料夾，搬動檔案後可重新關聯。想聽串流，打開側欄的「串流音樂」，輸入 `ヨルシカ 晴る`，選擇慣用平台，或直接貼上官方歌曲、專輯或歌單連結。
+
+從 v0.2.0 起，啟動後會自動檢查這個 Fork 的穩定版。到「設定 → 常規」確認下載，播放器會比對 SHA-256。Windows 安裝版可退出並安裝，免安裝版請解壓縮到新資料夾，Mac 請從新 DMG 拖入 App。
 
 ## 一首歌，兩種找法
 
@@ -27,15 +28,15 @@
 
 | 來源 | 播放方式 |
 | --- | --- |
-| Spotify | 使用 Mac 桌面 App。可從官方歌曲連結起播，或連接正在播放的 App。未安裝時改用瀏覽器。 |
-| Apple Music | 在播放器內查詢台灣目錄，或直接在 Mac「音樂」App 選曲，再連接播放列。 |
+| Spotify | 開啟官方歌曲連結，或連接正在播放的桌面 App。無法使用桌面連結時改用瀏覽器。 |
+| Apple Music | 在播放器內查詢台灣目錄，或直接在 Apple Music 桌面版選曲，再連接播放列。 |
 | YouTube Music | 在獨立視窗開啟官方網頁播放器，選曲後可從主視窗控制播放。 |
 | 網易雲、QQ 音樂、酷狗 | 保留上游的帳號、搜尋、歌單和播放流程。網易雲另有「一起聽」。 |
 | Bilibili | 在「串流音樂」下方管理影片連結與登入，亦可匯入本機影片。 |
 
-Spotify 和 Apple Music 首次連線時，請允許 macOS 的「自動化」控制。若播放列沒有曲名，先在對應 App 播放一首歌，再按「連接播放中的 App」。選用一般瀏覽器開啟時，請在瀏覽器操作播放。
+**Windows**：先在 Spotify 或 Apple Music 桌面版播放一首歌，再按「連接播放中的 App」。遙控依賴 Windows 系統媒體工作階段（GSMTC），可用按鈕由桌面 App 決定，音量請在系統混音器調整。**macOS**：首次連線請允許「自動化」控制。選用一般瀏覽器開啟時，請在瀏覽器操作播放。
 
-播放器內可用 `⌘ Enter` 播放或暫停，`⌘ ←`、`⌘ →` 切換歌曲。按「返回本機」可離開外部遙控模式。平台登入、訂閱、所在地區和曲目授權都會影響可播放的內容。
+遙控時按住 Windows 的 `Ctrl` 或 Mac 的 `⌘`，搭配 `Enter` 播放或暫停，搭配 `←`、`→` 切換歌曲。按「返回本機」可離開外部遙控模式。平台登入、訂閱、所在地區和曲目授權都會影響可播放的內容。
 
 ## 歌詞與收藏
 
@@ -59,9 +60,12 @@ npm start
 | `npm run smoke:mac` | 使用獨立資料目錄驗證介面、帳號入口與模擬遙控 |
 | `npm run smoke:mac -- --playback` | 使用公開 YouTube Music 曲目，靜音驗證實播、暫停、跳轉及切歌 |
 | `npm run package:mac` | 在 Apple Silicon Mac 建置 `.app` 與 `.dmg`，輸出到 `release/` |
+| `npm run package:win` | 在 Windows x64 編譯媒體控制程式並產生安裝版與免安裝 ZIP |
 | `npm run smoke:mac -- --bundle` | 載入打包後的程式與 FFmpeg，驗證本機音訊播放及介面 |
 
-Apple Silicon 版預設使用隨附的 FFmpeg，也可用 `YORUSHIKA_FFMPEG` 指定自己的執行檔。開發資料位於 `.runtime/`，請勿將個人媒體、帳號資料或資料庫提交到 Git。
+Windows 本機開發需安裝 Visual Studio 2022 的 C++ 桌面開發工具及 Windows SDK，執行 `scripts\build-media.cmd` 後再 `npm start` 即可使用系統媒體遙控。打包另需 Inno Setup 6 與 7-Zip。兩平台預設使用隨附的 FFmpeg，也可用 `YORUSHIKA_FFMPEG` 指定執行檔。開發資料位於 `.runtime/`。
+
+在 Mac 上也能透過 [Desktop 工作流程](https://github.com/roger1102/yorushika-player/actions/workflows/desktop.yml) 產生 Windows 版。推送到 `macos-international` 會分別在 Windows 和 macOS 執行測試與打包；推送符合 `package.json` 版本的 `v` 標籤後，兩平台都通過才會建立 GitHub Release。
 
 ## 致謝與授權
 
