@@ -6,6 +6,8 @@
 
 這是 [Asuka-deer715／Yorushika Player](https://github.com/Asuka-deer715/yorushika-player) 的非官方衍生版本，以 `v0.1.6` 為基礎。這一版為 Apple Silicon Mac 加入繁體中文介面、Spotify、Apple Music 和 YouTube Music，也保留網易雲音樂、QQ 音樂、酷狗音樂與 Bilibili。
 
+<img width="1425" height="823" alt="image" src="https://github.com/user-attachments/assets/eb8d76d2-de02-4ab2-a27e-61a54e4ee14a" />
+
 [![macOS 版的串流音樂頁面，可選擇預設平台或切換至帳號音源](docs/macos-streaming@2x.png)](docs/macos-streaming@2x.png)
 
 ## 在 Mac 上開始聽
