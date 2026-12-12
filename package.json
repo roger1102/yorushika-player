@@ -1,6 +1,6 @@
 {
   "name": "yorushika-player",
-  "version": "0.1.6-mac.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Local-first Yorushika desktop music player",
@@ -12,7 +12,7 @@
     "test": "node scripts/build.cjs --tests && node --test tests/*.test.js",
     "smoke:mac": "electron scripts/smoke-mac.cjs",
     "build": "node scripts/build.cjs",
-    "package:win": "node scripts/package.cjs",
+    "package:win": "npm run build && node scripts/package.cjs",
     "package:mac": "npm run build && npx --yes node@24 scripts/package-mac.cjs"
   },
   "devDependencies": {
@@ -32,6 +32,7 @@
     "kugoumusicapi": "https://codeload.github.com/MakcRe/KuGouMusicApi/tar.gz/795b67b58a050c4411bc12dd746118f5031ebf4c"
   },
   "optionalDependencies": {
-    "@ffmpeg-installer/darwin-arm64": "4.1.5"
+    "@ffmpeg-installer/darwin-arm64": "4.1.5",
+    "@ffmpeg-installer/win32-x64": "4.1.0"
   }
 }

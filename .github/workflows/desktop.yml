@@ -1,0 +1,95 @@
+name: Desktop
+on:
+  push:
+    branches: [macos-international]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            target: win
+            ffmpeg: win32-x64/ffmpeg.exe
+          - os: macos-15
+            target: mac
+            ffmpeg: darwin-arm64/ffmpeg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      YORUSHIKA_FFMPEG: ${{ github.workspace }}/node_modules/@ffmpeg-installer/${{ matrix.ffmpeg }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - name: Install Windows build tools if missing
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --version=6.4.3 -y --no-progress
+          }
+      - run: npm run package:${{ matrix.target }}
+      - name: Run packaged application smoke test
+        run: npm run smoke:mac -- --bundle
+      - name: Test Windows installer and portable archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = (Get-Item release/*-setup.exe).FullName
+          $out = "$env:RUNNER_TEMP\Yorushika"
+          $p = Start-Process $installer -ArgumentList "/VERYSILENT /NORESTART /DIR=`"$out`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or !(Test-Path "$out\Yorushika.exe")) {throw 'Installation failed'}
+          7z t (Get-Item release/*-portable.zip).FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yorushika-${{ matrix.target }}
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
+          path: |
+            release/*.dmg
+            release/*-setup.exe
+            release/*-portable.zip
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: artifacts
+      - name: Publish verified desktop builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          cd artifacts
+          sha256sum *.dmg *-setup.exe *-portable.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Yorushika Player $GITHUB_REF_NAME · macOS & Windows" \
+            --notes-file ../docs/release-notes.txt ./*.dmg ./*.exe ./*.zip SHA256SUMS.txt

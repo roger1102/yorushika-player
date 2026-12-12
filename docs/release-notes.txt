@@ -1,0 +1,11 @@
+## 選擇下載檔案
+
+- **Windows 10/11 x64**：`-setup.exe` 是安裝版；`-portable.zip` 解壓縮後啟動 `Yorushika.exe`，不需安裝。
+- **macOS Apple Silicon**：開啟 `Yorushika-arm64.dmg`，將 App 拖入「應用程式」。
+- `SHA256SUMS.txt` 列出三個檔案的 SHA-256 校驗碼。
+
+## 這一版的變更
+
+Windows 與 macOS 共用繁中介面、作品目錄、歌詞與串流音樂設定。Windows 透過系統媒體工作階段遙控 Spotify、Apple Music，請先在桌面 App 選曲播放。可用按鈕依播放器支援程度而定。YouTube Music 使用獨立視窗。
+
+播放器會自動檢查此 Fork 的新版本，可在設定中下載及驗證更新。安裝檔未使用商業憑證簽署，macOS 版未經 Apple 公證。

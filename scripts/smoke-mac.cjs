@@ -6,12 +6,12 @@ const assert=require('node:assert/strict');
 const {setTimeout:delay}=require('node:timers/promises');
 fs.mkdirSync('.runtime',{recursive:true});
 process.env.YORUSHIKA_DATA_DIR=fs.mkdtempSync(path.resolve('.runtime/smoke-'));
-const bundle=path.resolve('release/Yorushika-darwin-arm64/Yorushika.app/Contents/Resources');
+const bundle=path.resolve(process.platform==='win32'?'release/Yorushika-win32-x64/resources':'release/Yorushika-darwin-arm64/Yorushika.app/Contents/Resources');
 if(process.argv.includes('--bundle')){
   const {LibraryStore}=require(path.join(bundle,'app/dist/main/library/library-store.js'));
   const root=process.env.YORUSHIKA_DATA_DIR;
   const audio=path.join(root,'smoke.wav');
-  require('node:child_process').execFileSync(path.join(bundle,'ffmpeg/ffmpeg'),
+  require('node:child_process').execFileSync(path.join(bundle,process.platform==='win32'?'ffmpeg/ffmpeg.exe':'ffmpeg/ffmpeg'),
     ['-loglevel','error','-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-t','8',audio]);
   const db=new LibraryStore(path.join(root,'library.sqlite'));
   db.add(audio,'SmokeTrack','audio');
@@ -249,5 +249,5 @@ app.once('browser-window-created',(_,win)=>{
   });
 });
 require(process.argv.includes('--bundle')?
-  '../release/Yorushika-darwin-arm64/Yorushika.app/Contents/Resources/app/src/main/main.cjs':
+  path.join(bundle,'app/src/main/main.cjs'):
   '../src/main/main.cjs');
