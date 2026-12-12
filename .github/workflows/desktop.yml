@@ -53,6 +53,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          foreach ($provider in 'spotify','apple') {
+            $state = & release/Yorushika-win32-x64/resources/app/dist/windows-media.exe $provider state
+            if ($LASTEXITCODE -ne 0 -or $state -ne 'null') {throw "Unexpected idle session: $provider $state"}
+          }
           $installer = (Get-Item release/*-setup.exe).FullName
           $out = "$env:RUNNER_TEMP\Yorushika"
           $p = Start-Process $installer -ArgumentList "/VERYSILENT /NORESTART /DIR=`"$out`"" -Wait -PassThru

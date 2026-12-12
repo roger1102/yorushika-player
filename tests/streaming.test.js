@@ -2,7 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-const {destination}=require('../src/main/streaming.cjs');
+const {destination,appLink}=require('../src/main/streaming.cjs');
+test('Windows app links preserve song IDs, Apple catalog queries and encoded search terms',()=>{
+ const id='5eY7692tmgHB9dbmq6wa2M';
+ assert.equal(appLink('spotify',destination('spotify',`https://open.spotify.com/intl-tw/track/${id}?si=xyz`)),`spotify:track:${id}`);
+ assert.equal(appLink('spotify',destination('spotify','春泥棒 & 雨')),`spotify:search:${encodeURIComponent('春泥棒 & 雨')}`);
+ assert.equal(appLink('apple',destination('apple','https://music.apple.com/tw/album/sunny/1?i=23')),'music://music.apple.com/tw/album/sunny/1?i=23');
+ assert.equal(appLink('spotify',destination('spotify','https://open.spotify.com/unsupported')),null);
+});
 const {fillLyrics}=require('../dist/main/collection/fill-lyrics.js');
 
 test('日文特殊字元與平台分享連結正確分流',()=>{

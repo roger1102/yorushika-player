@@ -67,6 +67,7 @@ import {VideoSubtitles} from './video/video-subtitles.js';
 import { installCloseDialog } from './shell/close-dialog.js';
 import {VideosView} from './video/videos-view.js';
 import { SettingsView } from './settings/settings-view.js';
+import {scheduleUpdateNotice} from './settings/update-notice.js';
 import {openMusic,installStreaming,mountMusic,disconnect,useAccountSources} from './streaming.js';
 import { matchingVideos } from './playback/mv-matching.js';
 import { findLocalMvForCatalog, resolveLocalMvCandidates, resolveOnlineWindowMv } from './playback/window-train-mv.js';
@@ -105,6 +106,7 @@ const playbackTransition = new PlaybackTransition();
 if(localStorage.getItem('lyrics-translation')===null)localStorage.setItem('lyrics-translation','true');
 const lyricsView=new LyricsView(window.collection,notify);
 const settingsView=new SettingsView(themes,player,lyricsView,notify);
+scheduleUpdateNotice(()=>{settingsView.category='general';open('settings');});
 async function resolveCoverUrlForId(id:string,rawName:string):Promise<string>{
  const shown=displayedCardCover(id,player.current?.id);if(shown)return shown;
  const onlineMatch=id.match(/^(netease|qq|kugou):(.+)$/);

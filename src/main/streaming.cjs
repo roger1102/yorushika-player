@@ -47,8 +47,27 @@ const controller = `function run(args) {
 }`;
 
 async function native(provider, action, value) {
+  if(process.platform==='win32'){
+    if(action==='volume')throw Error('請在 Windows 音量混音器調整音量');
+    const helper=require('node:path').resolve(__dirname,'../../dist/windows-media.exe');
+    const args=[provider,action];
+    if(action==='seek')args.push(String(value));
+    const {stdout}=await run(helper,args,{windowsHide:true,timeout:6500});
+    return JSON.parse(stdout);
+  }
+  if(process.platform!=='darwin')return null;
   const {stdout}=await run('/usr/bin/osascript',['-l','JavaScript','-e',controller,'--',provider,action,String(value)],{timeout:15000});
   return JSON.parse(stdout);
+}
+
+function appLink(provider,url){
+  const parsed=new URL(url);
+  if(provider==='apple')return url.replace(/^https:/,'music:');
+  const uri=/^\/(?:intl-[a-z-]+\/)?(album|artist|playlist|track)\/([A-Za-z0-9]{22})\/?$/.exec(parsed.pathname);
+  if(uri)return `spotify:${uri[1]}:${uri[2]}`;
+  if(parsed.pathname==='/')return 'spotify:';
+  if(parsed.pathname.startsWith('/search/'))return `spotify:search:${parsed.pathname.slice(8)}`;
+  return null;
 }
 
 function registerStreaming(entry) {
@@ -95,6 +114,12 @@ function registerStreaming(entry) {
         if(value || !win.webContents.getURL())await win.loadURL(url);
         return;
       }
+      if(action==='open' && process.platform==='win32'){
+        const link=appLink(provider,url);
+        if(link&&app.getApplicationNameForProtocol(provider==='spotify'?'spotify:':'music:')){
+          try{await shell.openExternal(link);return;}catch{/* Fall back to official site. */}
+        }
+      }
       if(action==='open' && process.platform==='darwin'){
         const parsed=new URL(url);
         if(provider==='spotify' && app.getApplicationNameForProtocol('spotify:')){
@@ -102,9 +127,8 @@ function registerStreaming(entry) {
           if(track && await run('/usr/bin/open',['-b','com.spotify.client']).then(()=>true,()=>false)){
             try {return await native('spotify','track',track[1]);}catch{/* Fall back to opening the track. */}
           }
-          const uri=/^\/(album|artist|playlist|track)\/([A-Za-z0-9]{22})$/.exec(parsed.pathname);
-          if(uri || parsed.pathname.startsWith('/search/') || !value)
-            return shell.openExternal(uri?`spotify:${uri[1]}:${uri[2]}`:`spotify:search:${parsed.pathname.slice(8)}`);
+          const link=appLink(provider,url);
+          if(link)return shell.openExternal(link);
         }
         if(provider==='apple')return run('/usr/bin/open',['-b','com.apple.Music',url.replace('https:','music:')]).then(()=>undefined);
       }
@@ -133,4 +157,4 @@ function registerStreaming(entry) {
   });
   app.on('before-quit',()=>{if(youtube&&!youtube.isDestroyed())youtube.destroy();});
 }
-module.exports={registerStreaming,destination,controller};
+module.exports={registerStreaming,destination,controller,appLink};

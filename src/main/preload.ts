@@ -20,6 +20,7 @@ const library: LibraryApi = {
 contextBridge.exposeInMainWorld('library', library);
 contextBridge.exposeInMainWorld('streaming',{
  mac:process.platform==='darwin',
+ windows:process.platform==='win32',
  catalog:(term:string,kind:string)=>ipcRenderer.invoke('music:catalog',term,kind),
  command:(source:string,action:string,value?:string|number)=>ipcRenderer.invoke('music:command',source,action,value),
 });

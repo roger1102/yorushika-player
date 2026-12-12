@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {mkdtemp,rm,writeFile,readdir} from 'node:fs/promises';import path from 'node:path';import crypto from 'node:crypto';
 const require=createRequire(import.meta.url);const {createUpdateService,newer}=require('../src/main/updates/update-service.cjs');
-const bytes=Buffer.from('MZ update fixture'),name='Yorushika-0.1.5-setup.exe',url='https://github.com/Asuka-deer715/yorushika-player/releases/download/v0.1.5/'+name;
+const bytes=Buffer.from('MZ update fixture'),name='Yorushika-0.1.5-win-x64-setup.exe',url='https://github.com/roger1102/yorushika-player/releases/download/v0.1.5/'+name;
 const release=()=>({tag_name:'v0.1.5',prerelease:false,draft:false,body:'更新说明',assets:[{name,size:bytes.length,digest:'sha256:'+crypto.createHash('sha256').update(bytes).digest('hex'),browser_download_url:url}]});
 async function fixture(overrides={}){const directory=await mkdtemp(path.resolve('.runtime/update-test-'));let installed=0;const states=[];const service=createUpdateService({directory,currentVersion:'0.1.4',install:async()=>{installed++},onState:s=>states.push(s),fetch:async(u,opts)=>{assert.equal(opts.credentials,'omit');return u.includes('api.github.com')?Response.json([release()]):new Response(bytes,{headers:{'content-length':String(bytes.length)}})},...overrides});return {service,directory,states,installed:()=>installed,cleanup:()=>rm(directory,{recursive:true,force:true})};}
 test('版本比较区分数字/RC/稳定版，不降级；通道过滤草稿与预发布',async()=>{
@@ -19,6 +19,21 @@ test('下载取消结束在途请求并清理临时文件，不触碰用户数�
  try{await f.service.check();const work=f.service.download();await begun;assert.equal((await f.service.cancel()).status,'available');await work;assert.equal((await readdir(f.directory)).length,0);}finally{await f.cleanup();}
 });
 test('匿名API限流后同仓库公开feed/资产digest和HEAD大小仍可检查并下载',async()=>{
- const digest=release().assets[0].digest;const f=await fixture({fetch:async(u,o)=>u.includes('api.github.com')?new Response(null,{status:403}):u.endsWith('.atom')?new Response(`<feed><entry><link href="https://github.com/Asuka-deer715/yorushika-player/releases/tag/v0.1.5"/><content>说明</content></entry></feed>`):u.includes('expanded_assets')?new Response(`<li><a href="/Asuka-deer715/yorushika-player/releases/download/v0.1.5/${name}">安装包</a><span>${digest}</span></li>`):new Response(o.method==='HEAD'?null:bytes,{headers:{'content-length':String(bytes.length)}})});
+ const digest=release().assets[0].digest;const f=await fixture({fetch:async(u,o)=>u.includes('api.github.com')?new Response(null,{status:403}):u.endsWith('.atom')?new Response(`<feed><entry><link href="https://github.com/roger1102/yorushika-player/releases/tag/v0.1.5"/><content>说明</content></entry></feed>`):u.includes('expanded_assets')?new Response(`<li><a href="/roger1102/yorushika-player/releases/download/v0.1.5/${name}">安装包</a><span>${digest}</span></li>`):new Response(o.method==='HEAD'?null:bytes,{headers:{'content-length':String(bytes.length)}})});
  try{assert.equal((await f.service.check('preview')).status,'available');assert.equal((await f.service.download()).status,'ready');}finally{await f.cleanup();}
+});
+test('mixed release selects and verifies only the matching DMG or portable ZIP',async()=>{
+ for(const [platform,filename,data] of [
+  ['darwin','Yorushika-arm64.dmg',Buffer.concat([Buffer.alloc(40),Buffer.from('koly'),Buffer.alloc(508)])],
+  ['win32','Yorushika-0.1.5-win-x64-portable.zip',Buffer.from('PK fixture')]
+ ]){
+  const row=release(),target=url.replace(name,filename);
+  row.assets.push({name:filename,browser_download_url:target,size:data.length,digest:'sha256:'+crypto.createHash('sha256').update(data).digest('hex')});
+  const f=await fixture({platform,portable:platform==='win32',fetch:async u=>{
+   if(u.includes('api.github.com'))return Response.json([row]);
+   assert.equal(u,target);return new Response(data);
+  }});
+  try{await f.service.check();assert.equal((await f.service.download()).status,'ready');await f.service.install();assert.equal(f.installed(),1);}
+  finally{await f.cleanup();}
+ }
 });

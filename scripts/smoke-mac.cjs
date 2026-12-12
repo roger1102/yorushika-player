@@ -8,6 +8,7 @@ fs.mkdirSync('.runtime',{recursive:true});
 process.env.YORUSHIKA_DATA_DIR=fs.mkdtempSync(path.resolve('.runtime/smoke-'));
 const bundle=path.resolve(process.platform==='win32'?'release/Yorushika-win32-x64/resources':'release/Yorushika-darwin-arm64/Yorushika.app/Contents/Resources');
 if(process.argv.includes('--bundle')){
+  if(process.env.CI)app.commandLine.appendSwitch('disable-audio-output');
   const {LibraryStore}=require(path.join(bundle,'app/dist/main/library/library-store.js'));
   const root=process.env.YORUSHIKA_DATA_DIR;
   const audio=path.join(root,'smoke.wav');
@@ -181,12 +182,22 @@ app.once('browser-window-created',(_,win)=>{
           const input=document.querySelector('#title-search-field');
           input.value='SmokeTrack';input.dispatchEvent(new Event('input'));`);
         await js(`document.querySelector('#title-search-results .search-hit').click()`);
-        await delay(1500);
-        const track=await js(`({title:document.querySelector('#track-title').textContent,elapsed:document.querySelector('#elapsed').textContent,duration:document.querySelector('#duration').textContent})`);
+        const track=await js(`new Promise(resolve=>{
+          const deadline=performance.now()+8000;
+          function check(){
+            const title=document.querySelector('#track-title').textContent;
+            const elapsed=document.querySelector('#elapsed').textContent;
+            const duration=document.querySelector('#duration').textContent;
+            if((title.includes('SmokeTrack')&&/^0:0[1-7]$/.test(elapsed))||performance.now()>deadline)
+              resolve({title,elapsed,duration});
+            else setTimeout(check,100);
+          }
+          check();
+        })`);
         console.log('Bundled local playback:',track);
         assert.match(track.title,/SmokeTrack/);
         assert.equal(track.duration,'0:08');
-        assert.notEqual(track.elapsed,'0:00');
+        assert.match(track.elapsed,/^0:0[1-7]$/);
       }
       for(const route of ['catalog','imports','playlists','videos','online']){
         await js(`document.querySelector('nav [data-route="${route}"]').click()`);
@@ -242,6 +253,8 @@ app.once('browser-window-created',(_,win)=>{
       const settings=await js(`document.querySelector('#page').innerText.slice(0,120)`);
       console.log('Settings:',settings);
       assert.match(settings,/繁體中文/);
+      const update=await js('window.updates.state()');
+      assert.equal(update.format,process.platform==='darwin'?'dmg':'zip');
       assert.deepEqual(errors,[]);
       console.log('Electron smoke passed');
       app.exit(0);

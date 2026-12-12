@@ -3,11 +3,13 @@ import type {Player} from './playback/player.js';
 const names = {spotify:'Spotify',apple:'Apple Music',youtube:'YouTube Music'};
 type Source = keyof typeof names;
 const services=Object.keys(names) as Source[];
-type Snapshot={title:string;artist:string;position:number;duration:number;playing:boolean;volume:number};
+type Snapshot={title:string;artist:string;position:number;duration:number;playing:boolean;volume?:number;
+  previous?:boolean;next?:boolean;toggle?:boolean;seek?:boolean};
 declare global {
   interface Window {
     streaming:{
       mac:boolean;
+      windows:boolean;
       catalog:(term:string,kind:'song'|'album')=>Promise<Array<{title:string;artist:string;album:string;url:string;cover:string}>>;
       command:(source:Source,action:string,value?:string|number)=>Promise<Snapshot|'browser'|null|undefined>;
     };
@@ -45,6 +47,10 @@ async function control(action='state',value?:number){
     const state=await command(source,action,value);
     if(token!==revision)return;
     if(state==='browser')throw Error();
+    for(const key of ['seek','next','previous','toggle'] as const){
+      const button=bar.querySelector<HTMLInputElement|HTMLButtonElement>(`[data-key=${key}]`)!;
+      button.disabled=state?state[key]===false:key!=='toggle';
+    }
     if(!state){
       title.textContent=names[source];
       artist.textContent=source==='youtube'?'請在音樂視窗選歌':`請在 ${names[source]} 選擇一首歌曲`;
@@ -62,12 +68,13 @@ async function control(action='state',value?:number){
       const seek=bar.querySelector<HTMLInputElement>('[data-key=seek]')!;
       seek.max=String(state.duration);
       seek.value=String(state.position);
-      bar.querySelector<HTMLInputElement>('[data-key=volume]')!.value=String(state.volume);
+      if(state.volume!==undefined)bar.querySelector<HTMLInputElement>('[data-key=volume]')!.value=String(state.volume);
     }
   }catch{
     if(token!==revision)return;
     title.textContent=names[source];
-    artist.textContent=source==='youtube'?'請在音樂視窗選歌':'請在 App 播放歌曲並允許「自動化」';
+    artist.textContent=source==='youtube'?'請在音樂視窗選歌':window.streaming.windows?
+      '請先在桌面 App 播放歌曲，並確認支援系統媒體控制':'請在 App 播放歌曲並允許「自動化」';
     bar.querySelector('output')!.textContent='';
     if(action!=='state')notify(artist.textContent);
   }
@@ -77,13 +84,13 @@ let opening=0;
 export async function openMusic(query='',source=preferred,mode:'open'|'web'|'connect'='open'){
   const ticket=++opening;
   try{
-    if(mode==='web'||(!window.streaming.mac && source!=='youtube')){
+    if(mode==='web'||(!window.streaming.mac&&!window.streaming.windows&&source!=='youtube')){
       await command(source,'web',query);
       return;
     }
     if(active!==source)disconnect();
     if(mode!=='connect'&&await command(source,'open',query)==='browser'){
-      notify('已用瀏覽器開啟。安裝 Spotify App 後即可使用播放遙控。');
+      notify(`已用瀏覽器開啟。可在 ${names[source]} 桌面版選曲，再連接播放中的 App。`);
       return;
     }
     if(ticket!==opening)return;
@@ -91,6 +98,7 @@ export async function openMusic(query='',source=preferred,mode:'open'|'web'|'con
     player.audio.pause();
     player.video.pause();
     active=source;
+    bar.querySelector<HTMLInputElement>('[data-key=volume]')!.hidden=window.streaming.windows&&source!=='youtube';
     document.body.classList.add('external-playback');
     bar.querySelector('strong')!.textContent=names[source];
     bar.querySelector('small')!.textContent='連線中…';
@@ -141,7 +149,7 @@ export function installStreaming(local:Player,message:typeof notify,onExternal:(
     try{await control();}finally{pending=false;}
   },2000);
   window.addEventListener('keydown',event=>{
-    if(!event.metaKey||!['ArrowLeft','ArrowRight','Enter'].includes(event.key))return;
+    if(!(window.streaming.mac?event.metaKey:event.ctrlKey)||!['ArrowLeft','ArrowRight','Enter'].includes(event.key))return;
     if((event.target as Element)?.closest('input,textarea,[contenteditable]'))return;
     event.preventDefault();
     const key=event.key==='Enter'?'toggle':event.key==='ArrowLeft'?'previous':'next';
@@ -169,7 +177,7 @@ export function mountMusic(host:HTMLElement,profile:()=>void){
     <form><input type="search" aria-label="歌曲或連結" placeholder="歌曲、藝人或官方歌曲／歌單連結" maxlength="2048">
     <button>在預設平台搜尋</button><button type="button" class="find-apple">查詢 Apple Music 曲目</button></form>
     <div class="music-results" aria-live="polite"></div><div class="music-grid"></div>
-    <p>Spotify 與 Apple Music 使用 Mac 上的 App，第一次控制時請允許「自動化」。YouTube Music 使用獨立視窗。請在各平台登入、選曲或瀏覽歌單。瀏覽器模式不提供遙控。</p>`;
+    <p>${window.streaming.windows?'Spotify、Apple Music 請先在桌面版播放，再連接播放中的 App。可用控制依 Windows 媒體工作階段而定，音量請在系統混音器調整。':'Spotify 與 Apple Music 使用 Mac 上的 App，第一次控制時請允許「自動化」。'}YouTube Music 使用獨立視窗。瀏覽器模式不提供遙控。</p>`;
   for(const radio of host.querySelectorAll<HTMLInputElement>('.music-mode input')){
     radio.checked=radio.value===(useAccountSources()?'accounts':'external');
     radio.onchange=()=>localStorage.setItem('catalog-source-mode',radio.value);

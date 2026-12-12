@@ -1,11 +1,12 @@
 const fs=require('node:fs/promises'),{createReadStream}=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const REPO='Asuka-deer715/yorushika-player',LIMIT=400*1024*1024;
+const REPO='roger1102/yorushika-player',LIMIT=400*1024*1024;
 function version(value){const m=/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(value??'');return m?{n:m.slice(1,4).map(Number),pre:m[4]}:null;}
 function newer(a,b){const x=version(a),y=version(b);if(!x||!y)return false;for(let i=0;i<3;i++)if(x.n[i]!==y.n[i])return x.n[i]>y.n[i];if(!x.pre||!y.pre)return !x.pre&&!!y.pre;const p=x.pre.split('.'),q=y.pre.split('.');for(let i=0;i<Math.max(p.length,q.length);i++){if(p[i]===q[i])continue;if(p[i]===undefined)return false;if(q[i]===undefined)return true;const pn=/^\d+$/.test(p[i]),qn=/^\d+$/.test(q[i]);return pn&&qn?Number(p[i])>Number(q[i]):pn!==qn?!pn:p[i]>q[i];}return false;}
 async function hashFile(file){const hash=crypto.createHash('sha256');for await(const chunk of createReadStream(file))hash.update(chunk);return hash.digest('hex');}
 /** 固定官方仓库更新源；渲染进程不能传URL、文件路径或执行参数。 */
-function createUpdateService({currentVersion,directory,fetch=globalThis.fetch,install,onState=()=>{}}){
- let state={status:'idle',currentVersion},release=null,active=null,controller=null,readyFile=null;
+function createUpdateService({currentVersion,directory,platform='win32',portable=false,fetch=globalThis.fetch,install,onState=()=>{}}){
+ const format=platform==='darwin'?'dmg':portable?'zip':'exe';
+ let state={status:'idle',currentVersion,format},release=null,active=null,controller=null,readyFile=null;
  const emit=patch=>{state={...state,...patch};try{onState({...state});}catch{}return {...state};};
  const error=e=>emit({status:'error',error:e?.name==='AbortError'?'更新已取消':String(e.message||'更新失败').slice(0,250)});
  async function request(url,options={}){
@@ -23,7 +24,10 @@ function createUpdateService({currentVersion,directory,fetch=globalThis.fetch,in
    else {if(!r.ok)throw Error(`检查更新失败（HTTP ${r.status}）`);releases=JSON.parse((await readLimited(r,2*1024*1024)).toString('utf8'));}if(!Array.isArray(releases))throw Error('更新信息格式不正确');
    const rows=releases.filter(row=>!row.draft&&(channel==='preview'||!row.prerelease)&&version(row.tag_name)&&newer(row.tag_name,currentVersion)).sort((a,b)=>newer(a.tag_name,b.tag_name)?-1:1);
    release=null;readyFile=null;
-   for(const row of rows){const asset=row.assets?.find(a=>/^Yorushika-[0-9A-Za-z.-]+-setup\.exe$/.test(a.name)&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=LIMIT&&/^sha256:[a-f0-9]{64}$/i.test(a.digest??''));if(!asset)continue;
+   for(const row of rows){
+    const prefix=`Yorushika-${row.tag_name.replace(/^v/,'')}-win-x64`;
+    const name=format==='dmg'?'Yorushika-arm64.dmg':prefix+(portable?'-portable.zip':'-setup.exe');
+    const asset=row.assets?.find(a=>a.name===name&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=LIMIT&&/^sha256:[a-f0-9]{64}$/i.test(a.digest??''));if(!asset)continue;
     const expected=`https://github.com/${REPO}/releases/download/${row.tag_name}/${asset.name}`;if(asset.browser_download_url!==expected)continue;
     release={url:expected,name:asset.name,size:asset.size,hash:asset.digest.slice(7).toLowerCase()};return emit({status:'available',version:row.tag_name.replace(/^v/,''),notes:String(row.body??'').slice(0,12000),size:asset.size,received:0});
    }return emit({status:'idle',checked:true,version:undefined,notes:undefined,size:undefined,received:0});
@@ -38,7 +42,16 @@ function createUpdateService({currentVersion,directory,fetch=globalThis.fetch,in
     const length=r.headers.get('content-length');if(length&&Number(length)!==selected.size)throw Error('安装包大小与发布信息不一致');
     handle=await fs.open(part,'w');reader=r.body.getReader();const hash=crypto.createHash('sha256');let size=0,last=0;
     while(true){const chunk=await readChunk(reader,signal,30000);if(signal.aborted)throw Error('下载已取消或超时');if(chunk.done)break;size+=chunk.value.byteLength;if(size>selected.size)throw Error('安装包超过预期大小');hash.update(chunk.value);await handle.writeFile(chunk.value);if(Date.now()-last>200){emit({received:size});last=Date.now();}}
-    if(size!==selected.size||hash.digest('hex')!==selected.hash)throw Error('安装包校验失败，请重新下载');await handle.close();handle=null;const header=await fs.open(part,'r');try{const b=Buffer.alloc(2);await header.read(b,0,2,0);if(b.toString('ascii')!=='MZ')throw Error('下载文件不是Windows安装器');}finally{await header.close();}await fs.rename(part,file);readyFile=file;return emit({status:'ready',received:size});
+    if(size!==selected.size||hash.digest('hex')!==selected.hash)throw Error('安装包校验失败，请重新下载');
+    await handle.close();handle=null;
+    const header=await fs.open(part,'r');
+    try{
+     const signature={exe:'MZ',zip:'PK',dmg:'koly'}[format];
+     const b=Buffer.alloc(signature.length);
+     await header.read(b,0,b.length,format==='dmg'?size-512:0);
+     if(!b.equals(Buffer.from(signature)))throw Error('更新檔案格式不符');
+    }finally{await header.close();}
+    await fs.rename(part,file);readyFile=file;return emit({status:'ready',received:size});
    }catch(e){void reader?.cancel().catch(()=>{});await handle?.close().catch(()=>{});await fs.rm(part,{force:true}).catch(()=>{});return signal.aborted?emit({status:'available',received:0,error:'下载已取消或超时'}):error(e);
    }finally{clearTimeout(timer);controller=null;active=null;}
   })();return active;

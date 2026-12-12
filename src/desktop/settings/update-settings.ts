@@ -12,7 +12,11 @@ export function mountUpdateSettings(host:HTMLElement):()=>void {
  const render=(next:UpdateState)=>{if(closed)return;if(!host.isConnected){unsubscribe();closed=true;return;}state=next;const busy=['checking','downloading'].includes(state.status);button.disabled=busy;channel.disabled=busy;const trigger=channel.parentElement?.querySelector<HTMLButtonElement>('.soft-select-trigger');if(trigger)trigger.disabled=busy;cancel.hidden=state.status!=='downloading';notes.hidden=!state.notes;text.textContent=state.notes??'';
   const current=`当前 ${state.currentVersion}`;
   status.textContent=state.status==='checking'?current+' · 正在检查…':state.status==='available'?`${current} · 可更新至 ${state.version}（${((state.size??0)/1048576).toFixed(1)} MiB）`:state.status==='downloading'?`${current} · 已下载 ${((state.received??0)/1048576).toFixed(1)} / ${((state.size??0)/1048576).toFixed(1)} MiB`:state.status==='ready'?`${current} · ${state.version} 已校验。安装将退出播放器并保留个人数据。`:state.status==='error'?current+' · '+state.error:current+(state.checked?' · 未发现所选通道的新版本':' · 点击检查更新');
-  button.textContent=state.status==='ready'?'退出并安装':state.status==='available'?'下载更新':'检查更新';
+  button.textContent=state.status==='ready'?'退出並安裝':state.status==='available'?'下載更新':'檢查更新';
+  if(state.status==='ready'&&state.format!=='exe'){
+   status.textContent=`${current} · ${state.version} 已驗證。`+(state.format==='dmg'?'請退出播放器後拖入「應用程式」。':'請解壓縮到新資料夾。');
+   button.textContent=state.format==='dmg'?'開啟 DMG':'開啟 ZIP';
+  }
  };
  button.onclick=async()=>{button.disabled=true;try{if(state.status==='ready')await window.updates.install();else render(await (state.status==='available'?window.updates.download():window.updates.check(channel.value as 'stable'|'preview')));}catch(error){status.textContent=(error as Error).message;button.disabled=false;}};
  channel.onchange=()=>{void window.updates.check(channel.value as 'stable'|'preview').then(render).catch(error=>{status.textContent=error.message;});};
