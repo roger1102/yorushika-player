@@ -195,10 +195,21 @@ app.once('browser-window-created',(_,win)=>{
       }
       assert.equal(await js(`document.querySelectorAll('.music-grid section').length`),3);
       if(process.argv.includes('--screenshot')){
-        await js(`document.fonts.ready.then(()=>true)`);
-        await delay(800);
-        const image=await wc.capturePage();
-        fs.writeFileSync('docs/macos-streaming.png',image.resize({width:1440}).toPNG());
+        wc.debugger.attach();
+        await wc.debugger.sendCommand('Emulation.setDeviceMetricsOverride',{
+          width:1200,height:820,deviceScaleFactor:2,mobile:false
+        });
+        await js(`(async()=>{
+          await document.fonts.ready;
+          while(document.querySelector('.intro'))await new Promise(requestAnimationFrame);
+          await Promise.allSettled(document.getAnimations()
+            .filter(a=>Number.isFinite(a.effect.getComputedTiming().endTime))
+            .map(a=>a.finished));
+        })()`);
+        await delay(1500);
+        const {data}=await wc.debugger.sendCommand('Page.captureScreenshot',{format:'png'});
+        wc.debugger.detach();
+        fs.writeFileSync('docs/macos-streaming@2x.png',Buffer.from(data,'base64'));
       }
       const sessions=await js(`Promise.all([window.netease.hasSession(),window.platformAccounts.hasSession('qq'),window.platformAccounts.hasSession('kugou')])`);
       assert.deepEqual(sessions,[false,false,false]);
