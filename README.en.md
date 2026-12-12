@@ -13,6 +13,8 @@ A local-first Windows music player centered on ヨルシカ and your own collect
 
 </div>
 
+<img width="1425" height="823" alt="image" src="https://github.com/user-attachments/assets/c1c776cf-c88d-4d54-b0ec-d590eb9ec9e8" />
+
 ![Player home screen](docs/player-home-20261210.png)
 
 > Latest preview: **v0.1.3 · beta-20261210-r4**. Windows x64 installer: **209.2 MiB**; installed application: approximately **632.4 MiB**. Feedback is welcome through Issues.
